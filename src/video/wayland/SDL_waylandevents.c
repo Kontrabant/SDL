@@ -658,8 +658,29 @@ static void pointer_dispatch_absolute_motion(Wayland_Seat *seat, bool warp)
             sy += (double)window_data->mask.offset_y;
         }
 
+        /* Many compositors clamp the logical pointer coordinates to the integer boundary of
+         * the output, making it impossible to reach the edge when using scaling and converting
+         * to pixel coordinates on fullscreen windows. In this case, add an offset to the logical
+         * coordinates, so that converted coordinates will land on the pixel edge of the window.
+         *
+         * This potentially loses a tiny bit of precision at the edges if the compositor doesn't
+         * truncate coordinates, but fixes edge scrolling in games in other cases.
+         */
+        if (window_data->is_fullscreen) {
+            if ((window_data->scale_factor != 1.0 || window_data->pointer_scale.x != 1.0) &&
+                sx == (double)window_data->current.logical_width - 1.0) {
+                sx += 0.98;
+            }
+            if ((window_data->scale_factor != 1.0 || window_data->pointer_scale.y != 1.0) &&
+                sy == (double)window_data->current.logical_height - 1.0) {
+                sy += 0.98;
+            }
+        }
+
         sx *= window_data->pointer_scale.x;
         sy *= window_data->pointer_scale.y;
+
+        SDL_Log("Coordinates: %f,%f", sx, sy);
         if (!warp) {
             SDL_SendMouseMotion(seat->pointer.pending_frame.timestamp_ns, window_data->sdlwindow, seat->pointer.sdl_id, false, (float)sx, (float)sy);
         } else {
