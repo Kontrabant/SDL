@@ -2472,6 +2472,8 @@ void Wayland_ShowWindow(SDL_VideoDevice *_this, SDL_Window *window)
         }
     }
 
+    SetMinMaxDimensions(window);
+
     // Restore state that was set prior to this call
     RegisterToplevelForSession(data);
     Wayland_SetWindowParent(_this, window, window->parent);
